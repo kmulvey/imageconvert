@@ -18,6 +18,7 @@ type ImageConverter struct {
 	humantime.TimeRange
 
 	CompressQuality       uint8
+	AVIF                  bool
 	Force                 bool
 	Watch                 bool
 	ResizeWidth           uint16
@@ -89,6 +90,13 @@ func New(inputPath, skipFile string, directoryDepth uint8, configs ...ConfigFunc
 	}
 
 	return ic, nil
+}
+
+// WithAVIF writes AVIF copies instead of running the JPEG pipeline.
+func WithAVIF() ConfigFunc {
+	return func(ic *ImageConverter) {
+		ic.AVIF = true
+	}
 }
 
 // WithCompression will compress the images.

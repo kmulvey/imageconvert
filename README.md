@@ -22,3 +22,13 @@ trimlog -log-file processed.log
 print help:
 
 `imageconvert -h`
+
+## AVIF copies
+
+Install [libavif](https://github.com/AOMediaCodec/libavif) with an AOM-enabled `avifenc` that supports `-q` and `--no-overwrite`.
+
+```
+imageconvert -avif -files photo.jpeg,diagram.png -processed-file avif.log
+```
+
+This writes `photo.avif` and `diagram.avif` beside the originals. Existing AVIF files are protected, including with `-force`. Use JPEG or PNG inputs. This mode skips JPEG compression and does not support resizing.
