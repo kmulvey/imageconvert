@@ -6,6 +6,7 @@ import (
 	"image"
 	"image/jpeg"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 
@@ -21,6 +22,23 @@ import (
 // "image/jpeg"
 
 const imageExt = "jpeg"
+
+// ConvertAVIF encodes a JPEG or PNG with avifenc and keeps the source file.
+// An existing AVIF with the same base name is never overwritten.
+func ConvertAVIF(inputFile string) (string, error) {
+	input, err := filepath.Abs(inputFile)
+	if err != nil {
+		return "", fmt.Errorf("resolve AVIF input path: %w", err)
+	}
+	output := strings.TrimSuffix(input, filepath.Ext(input)) + ".avif"
+	// libavif maps --min 10 --max 30 to quality 68.
+	cmd := exec.Command("avifenc", "--no-overwrite", "-q", "68", "--speed", "10", //nolint:gosec // both paths are absolute
+		"--yuv", "420", "-d", "8", "--codec", "aom", input, output)
+	if msg, err := cmd.CombinedOutput(); err != nil {
+		return "", fmt.Errorf("encode %s as AVIF: %w: %s", input, err, msg)
+	}
+	return output, nil
+}
 
 // Convert converts pngs and webps to jpeg, if successful the inputFile is deleted.
 // This first string returned is the name of the new file.

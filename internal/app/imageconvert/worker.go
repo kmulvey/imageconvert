@@ -54,6 +54,12 @@ func (ic *ImageConverter) convertImage(originalFile path.Entry) ConversionResult
 		OriginalFileName: originalFile.String(),
 	}
 
+	if ic.AVIF {
+		result.ImageType = "avif"
+		result.ConvertedFileName, result.Error = imageconvert.ConvertAVIF(result.OriginalFileName)
+		return result
+	}
+
 	// CONVERT IT
 	var imageType string
 	var err error

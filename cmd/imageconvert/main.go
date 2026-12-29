@@ -27,7 +27,7 @@ func main() {
 
 	// get the user options
 	var directory, filesFlag, filesFrom, processedLogFile, resizeThreshold, resizeSize string
-	var compress, force, watch, v, h bool
+	var avif, compress, force, watch, v, h bool
 	var threads, directoryDepth int
 	var timerange humantime.TimeRange
 
@@ -41,6 +41,7 @@ func main() {
 	flag.IntVar(&directoryDepth, "depth", 1, "number levels to search directories for images")
 	flag.Var(&timerange, "time-range", "process files chnaged since this time")
 	flag.BoolVar(&compress, "compress", true, "compress")
+	flag.BoolVar(&avif, "avif", false, "write AVIF copies of JPEG or PNG inputs using avifenc, bypassing JPEG compression")
 	flag.BoolVar(&force, "force", false, "force")
 	flag.BoolVar(&watch, "watch", false, "watch the dir")
 	flag.BoolVar(&v, "version", false, "print version")
@@ -62,11 +63,21 @@ func main() {
 		os.Exit(0)
 	}
 
+	if avif {
+		if resizeThreshold != "" || resizeSize != "" {
+			log.Fatal("AVIF output does not support resizing")
+		}
+		compress = false
+	}
+
 	log.Infof("Config: dir: %s, log file: %s, compress: %t, force: %t, watch: %t, threads: %d, modified-since: %s", directory, processedLogFile, compress, force, watch, threads, timerange)
 
 	var configs, err = parseParams(compress, force, watch, threads, timerange, strings.TrimSpace(resizeThreshold), strings.TrimSpace(resizeSize))
 	if err != nil {
 		log.Fatalf("error parsing configs: %s", err)
+	}
+	if avif {
+		configs = append(configs, imageconvert.WithAVIF())
 	}
 
 	// build input source: explicit files take priority over directory
@@ -94,6 +105,7 @@ func main() {
 	}
 
 	log.WithFields(log.Fields{
+		"avif copies":      conversionTypeTotals["avif"],
 		"converted pngs":   conversionTypeTotals["png"],
 		"converted webps":  conversionTypeTotals["webp"],
 		"compressed":       compressedTotal,

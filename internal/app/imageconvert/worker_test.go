@@ -2,6 +2,7 @@ package imageconvert
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -9,7 +10,43 @@ import (
 	"github.com/kmulvey/imageconvert/v2/testimages"
 	"github.com/kmulvey/path"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
+
+func TestConvertImageAVIF(t *testing.T) {
+	t.Parallel()
+
+	if _, err := exec.LookPath("avifenc"); err != nil {
+		t.Skip("avifenc is not installed")
+	}
+
+	dir := t.TempDir()
+	input := filepath.Join(dir, "photo with spaces.jpg")
+	original, err := testimages.EmbededImages.ReadFile("realjpg.jpg")
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(input, original, 0600))
+	entry, err := path.NewEntry(input, 0)
+	require.NoError(t, err)
+
+	ic := new(ImageConverter)
+	WithAVIF()(ic)
+	result := ic.convertImage(entry)
+	require.NoError(t, result.Error)
+	output := filepath.Join(dir, "photo with spaces.avif")
+	assert.Equal(t, output, result.ConvertedFileName)
+	encoded, err := os.ReadFile(output)
+	require.NoError(t, err)
+	require.GreaterOrEqual(t, len(encoded), 12)
+	assert.Equal(t, "ftypavif", string(encoded[4:12]))
+	after, err := os.ReadFile(input)
+	require.NoError(t, err)
+	assert.Equal(t, original, after)
+
+	require.Error(t, ic.convertImage(entry).Error)
+	existing, err := os.ReadFile(output)
+	require.NoError(t, err)
+	assert.Equal(t, encoded, existing)
+}
 
 func TestConvertImage(t *testing.T) {
 	t.Parallel()
