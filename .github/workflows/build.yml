@@ -44,7 +44,7 @@ jobs:
           verbose: true # optional (default = false)
 
       - name: Lint
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@v10
         with:
           version: latest
           args: --timeout=5m
